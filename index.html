@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>InterviewMirror AI</title>
+<meta name="description" content="Voice-based AI interview simulator using Gemini and ElevenLabs"/>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+<div class="bg-orb bg-orb-1"></div>
+<div class="bg-orb bg-orb-2"></div>
+<div class="bg-orb bg-orb-3"></div>
+<div id="toast-container" class="toast-container"></div>
+
+<!-- SETUP SCREEN -->
+<section id="setup-screen" class="screen">
+  <div class="setup-container">
+    <div class="logo">
+      <div class="logo-icon">🪞</div>
+      <div><div class="logo-text">InterviewMirror AI</div><div class="logo-sub">Voice Interview Simulator</div></div>
+    </div>
+    <div class="glass-card p-6">
+      <p class="section-label">Select Role</p>
+      <div id="role-grid" class="role-grid"></div>
+      <div class="divider"></div>
+      <p class="section-label">Difficulty</p>
+      <div class="diff-group">
+        <button class="diff-btn" data-diff="Easy">😌 Easy</button>
+        <button class="diff-btn" data-diff="Medium">😤 Medium</button>
+        <button class="diff-btn" data-diff="Hard">🔥 Hard</button>
+      </div>
+      <div class="divider"></div>
+      <p class="section-label">API Keys</p>
+      <div class="api-group">
+        <label class="api-input-label">🔑 Gemini API Key <span style="color:var(--error);font-size:.65rem">Required</span></label>
+        <div class="input-wrap">
+          <input type="password" id="gemini-key" class="api-input" placeholder="AIza..." autocomplete="off"/>
+          <button class="toggle-eye" data-target="gemini-key" title="Show/hide">👁</button>
+        </div>
+        <label class="api-input-label" style="margin-top:.75rem">🎙️ ElevenLabs Key <span style="color:var(--text-muted);font-size:.65rem">Optional</span></label>
+        <div class="input-wrap">
+          <input type="password" id="el-key" class="api-input" placeholder="sk_..." autocomplete="off"/>
+          <button class="toggle-eye" data-target="el-key" title="Show/hide">👁</button>
+        </div>
+      </div>
+      <p style="font-size:.72rem;color:var(--text-muted);margin-bottom:1.25rem;line-height:1.6">🔒 Keys stored in session only. Get free Gemini key at <a href="https://aistudio.google.com" target="_blank" style="color:var(--accent-indigo)">aistudio.google.com</a></p>
+      <button id="btn-start" class="btn-start">🚀 Start Interview</button>
+    </div>
+  </div>
+</section>
+
+<!-- INTERVIEW SCREEN -->
+<section id="interview-screen" class="screen">
+  <div class="interview-layout">
+    <header class="interview-header">
+      <div class="interview-meta">
+        <div class="logo-icon" style="width:32px;height:32px;font-size:1rem">🪞</div>
+        <span id="badge-role" class="badge badge-role">Engineer</span>
+        <span id="badge-diff" class="badge badge-diff-medium">Medium</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:1rem">
+        <span id="question-counter" class="question-counter">Question 1</span>
+        <button id="btn-end" class="btn-end">End Interview</button>
+      </div>
+    </header>
+    <div id="chat-area" class="chat-area"></div>
+    <div class="input-area">
+      <div class="input-row">
+        <button id="btn-mic" class="icon-btn" title="Voice input">🎤</button>
+        <textarea id="user-input" class="text-input" rows="1" placeholder="Type your answer or press 🎤 to speak..."></textarea>
+        <button id="btn-send" class="icon-btn send" title="Send">➤</button>
+      </div>
+      <p class="input-hint">🎤 mic to speak · Enter to send · Shift+Enter for new line</p>
+    </div>
+  </div>
+</section>
+
+<!-- RESULTS SCREEN -->
+<section id="results-screen" class="screen">
+  <div class="results-container">
+    <div class="logo" style="justify-content:center;margin-bottom:1.5rem">
+      <div class="logo-icon">🏆</div>
+      <div><div class="logo-text">Interview Complete!</div><div class="logo-sub">Here's your performance</div></div>
+    </div>
+    <div class="glass-card p-6">
+      <div class="score-ring-wrap">
+        <div class="score-ring">
+          <svg viewBox="0 0 120 120">
+            <defs>
+              <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color:#4f8ef7"/>
+                <stop offset="100%" style="stop-color:#8b5cf6"/>
+              </linearGradient>
+            </defs>
+            <circle class="score-track" cx="60" cy="60" r="54"/>
+            <circle class="score-fill" id="score-fill" cx="60" cy="60" r="54"/>
+          </svg>
+          <div class="score-center">
+            <span class="score-number" id="score-number">0</span>
+            <span class="score-label">Overall</span>
+          </div>
+        </div>
+      </div>
+      <div class="score-breakdown">
+        <div class="score-item"><div class="score-item-val" id="score-clarity">0</div><div class="score-item-name">Clarity</div></div>
+        <div class="score-item"><div class="score-item-val" id="score-depth">0</div><div class="score-item-name">Depth</div></div>
+        <div class="score-item"><div class="score-item-val" id="score-relevance">0</div><div class="score-item-name">Relevance</div></div>
+      </div>
+      <div class="divider"></div>
+      <p class="section-label">Interview Q&amp;A</p>
+      <div id="qa-list" class="qa-list"></div>
+      <div class="results-actions">
+        <button id="btn-change-role" class="btn-secondary">🔄 Change Role</button>
+        <button id="btn-try-again" class="btn-primary">🔁 Try Again</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+// ===== SERVICES =====
+class GeminiService {
+  constructor(k){
+    this.apiKey=k;
+    this.url='https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent';
+  }
+  sysPrompt(role,diff){
+    return `You are a professional job interviewer.\nRole: ${role}\nDifficulty: ${diff}\nEvaluate the answer briefly, give 1-sentence feedback, ask ONE follow-up question.\nRespond EXACTLY:\nFeedback: ...\nFollow-up Question: ...`;
+  }
+  async ask(role,diff,history,answer){
+    if(!this.apiKey) throw new Error('NO_KEY');
+    const contents=history.slice(-6).map(m=>({role:m.role==='user'?'user':'model',parts:[{text:m.content}]}));
+    contents.push({role:'user',parts:[{text:answer.slice(0,500)}]});
+    const res=await fetch(`${this.url}?key=${this.apiKey}`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        system_instruction:{parts:[{text:this.sysPrompt(role,diff)}]},
+        contents,
+        generationConfig:{temperature:0.7,maxOutputTokens:180,topP:0.9}
+      })
+    });
+    if(res.status===429) throw new Error('QUOTA_EXCEEDED');
+    if(!res.ok) throw new Error('API_ERROR_'+res.status);
+    const d=await res.json();
+    const t=d?.candidates?.[0]?.content?.parts?.[0]?.text||'';
+    const fb=(t.match(/Feedback:\s*(.+?)(?=Follow-up Question:|$)/si)||[])[1]?.trim()||'';
+    const q=(t.match(/Follow-up Question:\s*(.+?)$/si)||[])[1]?.trim()||t.trim();
+    return {feedback:fb,question:q};
+  }
+}
+
+class TTSService {
+  constructor(k){
+    this.apiKey=k;
+    this.voiceId='21m00Tcm4TlvDq8ikWAM';
+    this.audio=null;
+    this.lastText=null;
+    this.lastUrl=null;
+  }
+  clean(t){return t.replace(/[*#`]/g,'').slice(0,280);}
+  stop(){if(this.audio){this.audio.pause();this.audio=null;}window.speechSynthesis?.cancel();}
+  async speak(text,onStart,onEnd){
+    this.stop();
+    const t=this.clean(text);
+    if(!t){onEnd?.();return;}
+    if(this.apiKey){
+      try{
+        let url=this.lastText===t?this.lastUrl:null;
+        if(!url){
+          const r=await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${this.voiceId}`,{
+            method:'POST',
+            headers:{'xi-api-key':this.apiKey,'Content-Type':'application/json','Accept':'audio/mpeg'},
+            body:JSON.stringify({text:t,model_id:'eleven_turbo_v2',voice_settings:{stability:0.5,similarity_boost:0.75}})
+          });
+          if(!r.ok) throw new Error(r.status);
+          url=URL.createObjectURL(await r.blob());
+          this.lastText=t;this.lastUrl=url;
+        }
+        const a=new Audio(url);
+        this.audio=a;
+        a.onplay=()=>onStart?.();
+        a.onended=()=>{this.audio=null;onEnd?.();};
+        a.onerror=()=>{this.audio=null;this.fallback(t,onStart,onEnd);};
+        await a.play();return;
+      }catch(e){console.warn('EL fail:',e.message);}
+    }
+    this.fallback(t,onStart,onEnd);
+  }
+  fallback(t,onStart,onEnd){
+    if(!window.speechSynthesis){onEnd?.();return;}
+    const u=new SpeechSynthesisUtterance(t);
+    u.rate=0.95;u.lang='en-US';
+    const vv=speechSynthesis.getVoices();
+    const v=vv.find(x=>x.lang.startsWith('en')&&x.name.toLowerCase().includes('female'))||vv.find(x=>x.lang.startsWith('en'))||vv[0];
+    if(v)u.voice=v;
+    u.onstart=()=>onStart?.();u.onend=()=>onEnd?.();
+    speechSynthesis.speak(u);
+  }
+}
+
+class Recognizer {
+  constructor(){
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    this.ok=!!SR;
+    if(!this.ok)return;
+    this.r=new SR();
+    this.r.continuous=false;this.r.interimResults=true;this.r.lang='en-US';
+    this.listening=false;
+    this.onResult=null;this.onEnd=null;this.onError=null;
+    this.r.onresult=e=>{
+      let fin='',interim='';
+      for(let i=e.resultIndex;i<e.results.length;i++){
+        const t=e.results[i][0].transcript;
+        if(e.results[i].isFinal)fin+=t;else interim+=t;
+      }
+      this.onResult?.({final:fin||interim,isFinal:!!fin});
+    };
+    this.r.onend=()=>{this.listening=false;this.onEnd?.();};
+    this.r.onerror=e=>{this.listening=false;this.onError?.(e.error);};
+  }
+  start(){if(!this.ok||this.listening)return false;try{this.r.start();this.listening=true;return true;}catch{return false;}}
+  stop(){if(!this.ok||!this.listening)return;this.r.stop();this.listening=false;}
+}
+
+// ===== APP STATE =====
+const ROLES=[
+  {id:'Software Engineer',e:'💻',n:'Software Engineer'},
+  {id:'Product Manager',e:'📦',n:'Product Manager'},
+  {id:'Marketing',e:'📣',n:'Marketing'},
+  {id:'HR',e:'🤝',n:'HR'},
+  {id:'Data Scientist',e:'📊',n:'Data Scientist'}
+];
+const FIRST_Q={
+  'Software Engineer':"Tell me about a challenging technical problem you solved recently.",
+  'Product Manager':"Walk me through a product you've built — how did you define success?",
+  'Marketing':"Describe a successful campaign you led and its key results.",
+  'HR':"How have you handled a difficult employee conflict?",
+  'Data Scientist':"Tell me about a data project and its business impact."
+};
+const S={role:'Software Engineer',diff:'Medium',gKey:'',elKey:'',history:[],qCount:0,busy:false,recording:false,transcript:''};
+let gem,tts,rec;
+
+// ===== UTILS =====
+function esc(t){return(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function toast(msg,type='info',ms=3200){
+  const c=document.getElementById('toast-container');
+  const d=document.createElement('div');
+  d.className=`toast ${type}`;d.textContent=msg;c.appendChild(d);
+  setTimeout(()=>{d.style.opacity='0';d.style.transition='opacity .3s';setTimeout(()=>d.remove(),300);},ms);
+}
+function score(h){
+  const um=h.filter(m=>m.role==='user');
+  if(!um.length)return{overall:0,clarity:0,depth:0,relevance:0};
+  let cl=0,dp=0,re=0;
+  um.forEach(m=>{
+    const w=m.content.trim().split(/\s+/).length,t=m.content.toLowerCase();
+    cl+=w>=10&&w<=80?1:w>80?.8:.4;
+    const dw=['because','result','achieved','implemented','led','improved','reduced','designed','solved','metrics','impact','team'];
+    dp+=Math.min(dw.filter(x=>t.includes(x)).length/3,1);
+    const rw=['first','then','finally','specifically','for example','situation','action'];
+    re+=Math.min(rw.filter(x=>t.includes(x)).length/2,1);
+  });
+  const n=um.length;
+  const c=Math.round(cl/n*100),d=Math.round(dp/n*100),r=Math.round(re/n*100);
+  return{overall:Math.round((c+d+r)/3),clarity:c,depth:d,relevance:r};
+}
+
+// ===== SCREEN =====
+function go(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(name+'-screen').classList.add('active');
+}
+
+// ===== SETUP =====
+function initSetup(){
+  S.gKey=sessionStorage.getItem('gk')||'';
+  S.elKey=sessionStorage.getItem('ek')||'';
+  const rg=document.getElementById('role-grid');
+  rg.innerHTML='';
+  ROLES.forEach(r=>{
+    const c=document.createElement('div');
+    c.className='role-card'+(r.id===S.role?' selected':'');
+    c.innerHTML=`<span class="role-emoji">${r.e}</span><span class="role-name">${r.n}</span>`;
+    c.onclick=()=>{document.querySelectorAll('.role-card').forEach(x=>x.classList.remove('selected'));c.classList.add('selected');S.role=r.id;};
+    rg.appendChild(c);
+  });
+  document.querySelectorAll('.diff-btn').forEach(b=>{
+    if(b.dataset.diff===S.diff)b.classList.add('selected',b.dataset.diff.toLowerCase());
+    b.onclick=()=>{
+      document.querySelectorAll('.diff-btn').forEach(x=>x.classList.remove('selected','easy','medium','hard'));
+      b.classList.add('selected',b.dataset.diff.toLowerCase());S.diff=b.dataset.diff;
+    };
+  });
+  const gi=document.getElementById('gemini-key'),ei=document.getElementById('el-key');
+  gi.value=S.gKey;ei.value=S.elKey;
+  gi.oninput=()=>{S.gKey=gi.value.trim();sessionStorage.setItem('gk',S.gKey);};
+  ei.oninput=()=>{S.elKey=ei.value.trim();sessionStorage.setItem('ek',S.elKey);};
+  document.querySelectorAll('.toggle-eye').forEach(b=>{
+    b.onclick=()=>{const i=document.getElementById(b.dataset.target);i.type=i.type==='password'?'text':'password';};
+  });
+  document.getElementById('btn-start').onclick=startInterview;
+}
+
+// ===== INTERVIEW =====
+function initInterview(){
+  gem=new GeminiService(S.gKey);
+  tts=new TTSService(S.elKey);
+  rec=new Recognizer();
+  document.getElementById('badge-role').textContent=S.role;
+  const db=document.getElementById('badge-diff');
+  db.textContent=S.diff;db.className=`badge badge-diff-${S.diff.toLowerCase()}`;
+  document.getElementById('chat-area').innerHTML='';
+  S.history=[];S.qCount=0;S.transcript='';
+  updQ();
+  if(rec.ok){
+    rec.onResult=({final})=>{document.getElementById('user-input').value=final;S.transcript=final;};
+    rec.onEnd=()=>{S.recording=false;updMic();if(S.transcript)submit();};
+    rec.onError=e=>{S.recording=false;updMic();if(e==='not_supported')toast('Speech not supported','warning');};
+  }
+  document.getElementById('btn-mic').onclick=toggleMic;
+  document.getElementById('btn-send').onclick=submit;
+  document.getElementById('btn-end').onclick=endInterview;
+  document.getElementById('user-input').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();submit();}};
+  setTimeout(()=>{
+    const q=FIRST_Q[S.role]||FIRST_Q['Software Engineer'];
+    addAIMsg({feedback:'',question:q});speak(q);
+  },400);
+}
+
+function toggleMic(){
+  if(!rec)return;
+  if(S.recording){rec.stop();S.recording=false;}
+  else{
+    tts.stop();
+    document.getElementById('user-input').value='';S.transcript='';
+    if(rec.start()){S.recording=true;toast('Listening...','info',1500);}
+    else toast('Cannot start mic','error');
+  }
+  updMic();
+}
+function updMic(){
+  const b=document.getElementById('btn-mic');
+  if(!b)return;
+  b.classList.toggle('active',S.recording);
+  b.title=S.recording?'Stop':'Start recording';
+  b.textContent=S.recording?'⏹':'🎤';
+}
+function updQ(){const e=document.getElementById('question-counter');if(e)e.textContent=`Question ${S.qCount+1}`;}
+
+async function submit(){
+  if(S.busy)return;
+  const inp=document.getElementById('user-input');
+  const ans=(inp.value||S.transcript||'').trim();
+  if(!ans){toast('Please answer first','warning');return;}
+  if(S.recording){rec.stop();S.recording=false;updMic();}
+  inp.value='';S.transcript='';
+  setBusy(true);
+  addUserMsg(ans);
+  S.history.push({role:'user',content:ans});
+  const tid=showTyping();
+  try{
+    const r=await gem.ask(S.role,S.diff,S.history,ans);
+    removeTyping(tid);
+    S.qCount++;updQ();
+    addAIMsg(r);
+    S.history.push({role:'interviewer',content:`Feedback: ${r.feedback}\nFollow-up Question: ${r.question}`});
+    speak([r.feedback,r.question].filter(Boolean).join('. '));
+  }catch(e){
+    removeTyping(tid);
+    if(e.message==='NO_KEY')toast('Add Gemini API key in setup','error');
+    else if(e.message==='QUOTA_EXCEEDED')toast('Gemini quota exceeded','error');
+    else toast('AI error: '+e.message,'error');
+    addAIMsg({feedback:'',question:'Could you elaborate on that a bit more?'});
+  }
+  setBusy(false);
+}
+
+function endInterview(){tts.stop();rec?.stop();showResults();}
+
+// ===== RESULTS =====
+function showResults(){
+  go('results');
+  const sc=score(S.history);
+  document.getElementById('score-number').textContent=sc.overall;
+  const fill=document.getElementById('score-fill');
+  setTimeout(()=>{fill.style.strokeDashoffset=340-(340*sc.overall/100);},200);
+  document.getElementById('score-clarity').textContent=sc.clarity;
+  document.getElementById('score-depth').textContent=sc.depth;
+  document.getElementById('score-relevance').textContent=sc.relevance;
+  const ql=document.getElementById('qa-list');ql.innerHTML='';
+  const pairs=[];let lq='';
+  S.history.forEach(m=>{
+    if(m.role==='interviewer'){const mm=m.content.match(/Follow-up Question:\s*(.+)/si);lq=mm?mm[1].trim():m.content;}
+    else if(m.role==='user'&&lq){pairs.push({q:lq,a:m.content});lq='';}
+  });
+  if(!pairs.length&&S.history.find(m=>m.role==='user')){
+    pairs.push({q:FIRST_Q[S.role],a:S.history.find(m=>m.role==='user').content});
+  }
+  pairs.slice(0,5).forEach(p=>{
+    const d=document.createElement('div');d.className='qa-item';
+    d.innerHTML=`<div class="qa-q">❓ ${esc(p.q)}</div><div class="qa-a">💬 ${esc(p.a.slice(0,200))}${p.a.length>200?'...':''}</div>`;
+    ql.appendChild(d);
+  });
+  if(!pairs.length)ql.innerHTML='<div style="color:var(--text-muted);text-align:center;padding:1rem;font-size:.85rem">No answers recorded</div>';
+  document.getElementById('btn-try-again').onclick=()=>{go('interview');initInterview();};
+  document.getElementById('btn-change-role').onclick=()=>go('setup');
+}
+
+// ===== CHAT HELPERS =====
+function addAIMsg({feedback,question}){
+  const a=document.getElementById('chat-area');
+  const d=document.createElement('div');d.className='msg interviewer';
+  const wid='w'+Date.now();
+  d.innerHTML=`<div class="msg-avatar">🤖</div><div class="msg-bubble">${feedback?`<div class="feedback-text">${esc(feedback)}</div>`:''}<div class="question-text">${esc(question)}</div><div class="audio-wave hidden" id="${wid}"><div class="audio-bar"></div><div class="audio-bar"></div><div class="audio-bar"></div><div class="audio-bar"></div><div class="audio-bar"></div></div></div>`;
+  a.appendChild(d);a.scrollTop=a.scrollHeight;
+}
+function addUserMsg(t){
+  const a=document.getElementById('chat-area');
+  const d=document.createElement('div');d.className='msg user';
+  d.innerHTML=`<div class="msg-avatar">👤</div><div class="msg-bubble">${esc(t)}</div>`;
+  a.appendChild(d);a.scrollTop=a.scrollHeight;
+}
+function showTyping(){
+  const a=document.getElementById('chat-area');
+  const id='ty'+Date.now();
+  const d=document.createElement('div');d.className='msg interviewer';d.id=id;
+  d.innerHTML=`<div class="msg-avatar">🤖</div><div class="msg-bubble"><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div>`;
+  a.appendChild(d);a.scrollTop=a.scrollHeight;return id;
+}
+function removeTyping(id){document.getElementById(id)?.remove();}
+function speak(text){
+  const ws=document.querySelectorAll('.audio-wave');
+  ws.forEach(w=>w.classList.add('hidden'));
+  const lw=ws[ws.length-1];if(lw)lw.classList.remove('hidden');
+  tts.speak(text,()=>{},()=>{if(lw)lw.classList.add('hidden');});
+}
+function setBusy(v){
+  S.busy=v;
+  ['btn-send','btn-mic'].forEach(id=>{const b=document.getElementById(id);if(b)b.disabled=v;});
+}
+
+// ===== START =====
+function startInterview(){
+  if(!S.gKey){toast('Enter your Gemini API key','error');document.getElementById('gemini-key').focus();return;}
+  go('interview');initInterview();
+}
+
+document.addEventListener('DOMContentLoaded',()=>{initSetup();go('setup');});
+</script>
+</body>
+</html>
